@@ -128,6 +128,11 @@
     const anchor = event.target.closest('a[data-event="app_store_clicked"]');
     if (anchor) emit('app_store_clicked', { placement: anchor.dataset.placement || 'body' });
   });
+  // Free tools (tools.js) report usage here so the same consent rules apply. Only tool_* names pass.
+  window.addEventListener('podpin:tool', event => {
+    const { name, properties } = event.detail || {};
+    if (/^tool_[a-z_]+$/.test(name || '')) emit(name, properties);
+  });
   for (const item of document.querySelectorAll('.faq-item')) item.addEventListener('toggle', () => {
     if (item.open) emit('faq_opened', { faq_index: [...document.querySelectorAll('.faq-item')].indexOf(item) + 1 });
   });

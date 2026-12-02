@@ -116,7 +116,7 @@ export default [
       { q: 'Is Podpin better than Apple Podcasts on iPhone?', a: 'It depends on what you need after listening. Apple Podcasts already offers transcripts for many episodes; Podpin adds pins with notes, AI summaries and Ask Podpin. The [Podpin vs Apple Podcasts comparison](@compare/podpin-vs-apple-podcasts) and the [Overcast comparison](@compare/podpin-vs-overcast) cover the trade-offs.' },
       { q: 'Can I safely capture notes while driving?', a: 'Do not interact with your phone while driving or in another situation that needs your attention. This page does not claim a hands-free capture feature. Wait until it is safe to review or save the moment.' }
     ],
-    related: ['podcast-app-for-mac', 'podcast-app-with-notes', 'compare/podpin-vs-pocket-casts', 'guides/bookmark-podcast-moments'], sources: [appStore], updated: '2026-11-26'
+    related: ['podcast-app-for-mac', 'podcast-app-with-notes', 'compare/podpin-vs-pocket-casts', 'guides/bookmark-podcast-moments', 'tools/podcast-rss-feed-finder'], sources: [appStore], updated: '2026-11-26'
   },
   {
     slug: 'podcast-app-for-mac', locale: 'en', group: 'features',
@@ -289,7 +289,7 @@ export default [
       { q: 'What is the best AI podcast app?', a: 'There is no universal answer. Match the app to your capture method, review habits, devices, privacy preferences, and required integrations, then test a real episode before deciding.' },
       { q: 'Should I compare subscription prices alone?', a: 'No. Check which features and usage limits belong to each plan, the pricing in your region, and whether the app supports your actual workflow. A lower price does not help if a required capability is missing.' }
     ],
-    related: ['compare/snipd-alternative', 'compare/podpin-vs-apple-podcasts', 'compare/podpin-vs-overcast', 'compare/podpin-vs-pocket-casts'], sources: [appStore], updated: '2026-08-30'
+    related: ['compare/snipd-alternative', 'compare/podpin-vs-apple-podcasts', 'compare/podpin-vs-overcast', 'compare/podpin-vs-pocket-casts', 'tools/podcast-rss-feed-finder'], sources: [appStore], updated: '2026-08-30'
   },
   {
     slug: 'compare/snipd-alternative', locale: 'en', group: 'compare', published: '2026-11-26',
