@@ -25,6 +25,16 @@ test('production origin guards, production SEO, campaign attribution, and previe
     assert.match(html, /pt=123456/);
     assert.match(html, /ct=en_home_hero/);
     assert.match(html, /"gaId":"G-TEST123"/);
+    // Merged Snipd page stays gone; Ask Podpin, FAQPage, share image and llms files are generated.
+    assert.doesNotMatch(await fs.readFile('dist/sitemap.xml', 'utf8'), /podpin-vs-snipd/);
+    const ask = await fs.readFile('dist/ask-podpin/index.html', 'utf8');
+    assert.match(ask, /"@type":"FAQPage"/);
+    assert.match(ask, /class="answer-lead"/);
+    assert.match(ask, /podpin-og\.png/);
+    assert.match(await fs.readFile('dist/llms.txt', 'utf8'), /## Key facts[\s\S]*## Common questions/);
+    assert.match(await fs.readFile('dist/llms-full.txt', 'utf8'), /Short answer: /);
+    const redirects = JSON.parse(await fs.readFile('firebase.json', 'utf8')).hosting.redirects;
+    assert.ok(redirects.some(item => item.source.startsWith('/compare/podpin-vs-snipd') && item.destination === '/compare/snipd-alternative/' && item.type === 301));
   } finally {
     const result = build({ GOOGLE_SITE_VERIFICATION: 'fixture-google-token' }, true);
     assert.equal(result.status, 0, result.stderr);
@@ -32,7 +42,7 @@ test('production origin guards, production SEO, campaign attribution, and previe
   const result = await auditSite();
   assert.equal(parseHTML(await fs.readFile('dist/index.html', 'utf8')).document.querySelector('meta[name="google-site-verification"]'), null);
   assert.equal(result.preview, true);
-  assert.equal(result.pages, 59);
+  assert.equal(result.pages, 62);
   assert.deepEqual(result.errors, []);
   assert.match(await fs.readFile('dist/index.html', 'utf8'), /"gaId":""/);
 });
