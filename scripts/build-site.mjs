@@ -6,6 +6,7 @@ import site from '../site.config.mjs';
 import english from '../content/pages.en.mjs';
 import localized from '../content/pages.localized.mjs';
 import trust from '../content/pages.trust.mjs';
+import tools from '../content/pages.tools.mjs';
 import ui from '../content/ui.mjs';
 import home from '../content/home-overrides.mjs';
 
@@ -24,7 +25,7 @@ const provider = process.env.APP_STORE_PROVIDER_TOKEN?.trim() || '';
 if (provider && !/^\d+$/.test(provider)) throw new Error('APP_STORE_PROVIDER_TOKEN must be numeric.');
 const manifest = JSON.parse(await fs.readFile(path.join(root, 'assets/optimized/manifest.json'), 'utf8'));
 const locales = new Map(site.locales.map(locale => [locale.code, locale]));
-const content = [...english, ...localized, ...trust];
+const content = [...english, ...localized, ...trust, ...tools];
 const route = (slug = '', locale = 'en') => `/${locale === 'en' ? '' : `${locale}/`}${slug ? `${slug}/` : ''}`;
 const abs = pathname => new URL(pathname, origin).href;
 const e = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
@@ -92,9 +93,13 @@ function nav(page) {
   const t = ui[page.locale];
   return `<a class="skip-link" href="#main">${e(t.skip)}</a><header><nav class="nav scrolled" aria-label="${e(t.menu)}"><a class="nav-logo" href="${route('', page.locale)}"><img src="/assets/app-icon.png" alt="" width="36" height="36" />Podpin</a><details class="nav-disclosure" open><summary>${e(t.menu)} <span aria-hidden="true">☰</span></summary><div class="site-nav-links">${['features', 'guides', 'compare'].map(slug => `<a href="${link(slug, page.locale)}">${e(t[slug])}</a>`).join('')}<a href="${link('support', page.locale)}">${e(t.support)}</a>${cta(page, 'nav')}</div></details></nav></header>`;
 }
+function toolLink(page) {
+  const tool = resolve('tools/podcast-rss-feed-finder', page.locale), other = tool.locale !== page.locale;
+  return `<a href="${route(tool.slug, tool.locale)}" ${other ? 'lang="en"' : ''}>${e(ui[page.locale].rssFinder)}${other ? ' (EN)' : ''}</a>`;
+}
 function footer(page) {
   const t = ui[page.locale];
-  return `<footer class="footer"><div class="site-footer"><div><a class="footer-brand" href="${route('', page.locale)}">Podpin</a><p>${e(t.footerTagline)}</p></div><nav class="footer-links" aria-label="${e(t.menu)}">${['about', 'support', 'privacy', 'compatibility', 'pricing'].map(slug => `<a href="${link(slug, page.locale)}" ${page.locale !== 'en' ? 'lang="en"' : ''}>${e(t[slug])}${page.locale !== 'en' ? ' (EN)' : ''}</a>`).join('')}<a href="/editorial/" lang="en">Editorial</a><a href="/terms/" lang="en">Terms</a></nav>${languageMenu(page)}<p class="footer-copy">© 2026 Podpin</p></div></footer>`;
+  return `<footer class="footer"><div class="site-footer"><div><a class="footer-brand" href="${route('', page.locale)}">Podpin</a><p>${e(t.footerTagline)}</p></div><nav class="footer-links" aria-label="${e(t.menu)}">${['about', 'support', 'privacy', 'compatibility', 'pricing'].map(slug => `<a href="${link(slug, page.locale)}" ${page.locale !== 'en' ? 'lang="en"' : ''}>${e(t[slug])}${page.locale !== 'en' ? ' (EN)' : ''}</a>`).join('')}${toolLink(page)}<a href="/editorial/" lang="en">Editorial</a><a href="/terms/" lang="en">Terms</a></nav>${languageMenu(page)}<p class="footer-copy">© 2026 Podpin</p></div></footer>`;
 }
 function crumbs(page) {
   if (page.group === 'home') return [];
@@ -113,6 +118,7 @@ function schema(page) {
     if (page.slug === 'pricing') offers.push(...site.subscriptions.map(plan => ({ '@type': 'Offer', name: plan.name, price: plan.price, priceCurrency: 'USD', url: site.appStoreUrl, priceSpecification: { '@type': 'UnitPriceSpecification', price: plan.price, priceCurrency: 'USD', referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: plan.unitCode } } })));
     graph.push({ '@type': 'SoftwareApplication', '@id': abs('/#app'), name: 'Podpin', applicationCategory: 'MultimediaApplication', operatingSystem: 'iOS 26+, iPadOS 26+, macOS 26+, watchOS 11.6+', url: abs('/'), downloadUrl: site.appStoreUrl, screenshot: abs('/assets/optimized/player-640.webp'), description: home.en.intro, softwareVersion: site.appVersion, offers, publisher: { '@id': org['@id'] } });
   }
+  if (page.tool) graph.push({ '@type': 'WebApplication', '@id': `${canonical}#tool`, name: page.heading, description: page.description, url: canonical, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', isAccessibleForFree: true, inLanguage: locales.get(page.locale).htmlLang, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@id': org['@id'] } });
   if (crumbs(page).length) graph.push({ '@type': 'BreadcrumbList', itemListElement: crumbs(page).map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.name, item: abs(item.path) })) });
   if (['guides', 'compare'].includes(page.group)) graph.push({ '@type': 'Article', '@id': `${canonical}#article`, headline: page.heading, description: page.description, image: abs('/assets/app-icon.png'), ...(page.published ? { datePublished: page.published } : {}), dateModified: page.updated, author: { '@type': 'Organization', name: 'Podpin', url: abs('/about/') }, publisher: { '@id': org['@id'] }, mainEntityOfPage: { '@id': `${canonical}#webpage` }, inLanguage: locales.get(page.locale).htmlLang });
   return json({ '@context': 'https://schema.org', '@graph': graph });
@@ -155,10 +161,15 @@ function hubLink(page) {
   const hub = pageMap.get(route(page.group, page.locale));
   return hub && indexable(hub) && ui[page.locale].browseAll?.[page.group] ? `<p><a class="text-link" href="${route(hub.slug, hub.locale)}">${e(ui[page.locale].browseAll[page.group])} ↗</a></p>` : '';
 }
+// Interactive tool shell; /tools.js enhances it. Strings travel as JSON so the script stays language-free.
+function toolBlock(page) {
+  const s = page.toolUI;
+  return `<section class="tool" id="tool" data-tool="${e(page.tool)}" data-country="${e(page.country)}" data-locale="${locales.get(page.locale).htmlLang}" data-app-store-url="${appLink(page, 'tool_result')}"><form class="tool-form" role="search" action="${route(page.slug, page.locale)}" method="get"><label for="tool-input">${e(s.label)}</label><div class="tool-input-row"><input id="tool-input" name="q" type="text" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" required placeholder="${e(s.placeholder)}" /><button class="button button-primary" type="submit">${e(s.submit)}</button></div></form><p class="tool-status" role="status" aria-live="polite"></p><ul class="tool-results" aria-label="${e(s.label)}"></ul><div class="tool-output" hidden></div><noscript><p class="tool-note">${e(s.noscript)}</p></noscript><script type="application/json" id="tool-strings">${json(s)}</script><script defer src="/tools.js"></script></section>`;
+}
 function renderContent(page) {
   const t = ui[page.locale], related = (page.related || []).map(slug => resolve(slug, page.locale));
   if (related.some(item => !item)) throw new Error(`Unresolved related page on ${page.slug}`);
-  return `${head(page)}<main id="main" class="content-shell"><nav class="breadcrumbs" aria-label="${e(t.home)}">${crumbs(page).map((item, i, all) => i === all.length - 1 ? `<span aria-current="page">${e(item.name)}</span>` : `<a href="${item.path}">${e(item.name)}</a><span aria-hidden="true">/</span>`).join('')}</nav><article><header class="article-header"><p class="eyebrow">${e(t[page.group] || 'Podpin')}</p><h1>${e(page.heading)}</h1><p class="article-intro">${e(page.intro)}</p><p class="byline"><a href="/editorial/">Podpin</a> · ${e(t.updated)} <time datetime="${page.updated}">${page.updated}</time></p>${page.group === 'compare' && t.disclosure ? `<p class="disclosure">${rich(t.disclosure, page.locale)}</p>` : ''}${page.group === 'features' ? `${cta(page, 'hero')}${t.priceNote ? `<p class="fine-print">${rich(t.priceNote, page.locale)}</p>` : ''}` : ''}</header><div class="article-layout"><div class="article-body">${(page.sections || []).map((section, i) => sectionHTML(section, i, page)).join('')}${faq(page)}${page.sources?.length ? `<section class="sources"><h2>${e(t.sourceHeading)}</h2><ul>${page.sources.map(source => `<li><a href="${external(source.url)}" rel="noopener noreferrer">${e(source.label)} ↗</a></li>`).join('')}</ul></section>` : ''}</div><aside class="article-aside"><nav aria-label="${e(t.contents)}"><p class="eyebrow">${e(t.contents)}</p>${(page.sections || []).map((section, i) => `<a href="#section-${i}">${e(section.heading)}</a>`).join('')}${page.faq?.length ? `<a href="#faq">${e(t.faq)}</a>` : ''}</nav>${page.image ? `<figure class="article-screenshot">${screenshot(page.image, page.imageAlt)}<figcaption>${e(page.imageAlt)}</figcaption></figure>` : ''}${cta(page, 'aside')}</aside></div></article>${related.length ? `<section class="related-content"><h2>${e(t.related)}</h2>${cards(related, page)}${hubLink(page)}</section>` : ''}<section class="inline-cta"><h2>${e(home[page.locale].heading)}</h2>${cta(page, 'footer')}</section></main>${footer(page)}</body></html>`;
+  return `${head(page)}<main id="main" class="content-shell"><nav class="breadcrumbs" aria-label="${e(t.home)}">${crumbs(page).map((item, i, all) => i === all.length - 1 ? `<span aria-current="page">${e(item.name)}</span>` : `<a href="${item.path}">${e(item.name)}</a><span aria-hidden="true">/</span>`).join('')}</nav><article><header class="article-header"><p class="eyebrow">${e(t[page.group] || 'Podpin')}</p><h1>${e(page.heading)}</h1><p class="article-intro">${e(page.intro)}</p><p class="byline"><a href="/editorial/">Podpin</a> · ${e(t.updated)} <time datetime="${page.updated}">${page.updated}</time></p>${page.group === 'compare' && t.disclosure ? `<p class="disclosure">${rich(t.disclosure, page.locale)}</p>` : ''}${page.group === 'features' ? `${cta(page, 'hero')}${t.priceNote ? `<p class="fine-print">${rich(t.priceNote, page.locale)}</p>` : ''}` : ''}</header>${page.tool ? toolBlock(page) : ''}<div class="article-layout"><div class="article-body">${(page.sections || []).map((section, i) => sectionHTML(section, i, page)).join('')}${faq(page)}${page.sources?.length ? `<section class="sources"><h2>${e(t.sourceHeading)}</h2><ul>${page.sources.map(source => `<li><a href="${external(source.url)}" rel="noopener noreferrer">${e(source.label)} ↗</a></li>`).join('')}</ul></section>` : ''}</div><aside class="article-aside"><nav aria-label="${e(t.contents)}"><p class="eyebrow">${e(t.contents)}</p>${(page.sections || []).map((section, i) => `<a href="#section-${i}">${e(section.heading)}</a>`).join('')}${page.faq?.length ? `<a href="#faq">${e(t.faq)}</a>` : ''}</nav>${page.image ? `<figure class="article-screenshot">${screenshot(page.image, page.imageAlt)}<figcaption>${e(page.imageAlt)}</figcaption></figure>` : ''}${cta(page, 'aside')}</aside></div></article>${related.length ? `<section class="related-content"><h2>${e(t.related)}</h2>${cards(related, page)}${hubLink(page)}</section>` : ''}<section class="inline-cta"><h2>${e(home[page.locale].heading)}</h2>${cta(page, 'footer')}</section></main>${footer(page)}</body></html>`;
 }
 function compareSummary() {
   const items = content.filter(item => item.locale === 'en' && item.group === 'compare' && item.summary);
@@ -185,13 +196,13 @@ if (!preview) await write('CNAME', `${origin.hostname}\n`);
 const INDEXNOW_KEY = '3e122ef193bfdaa88fabd884c6a85c25';
 if (!preview) await write(`${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
 if (!preview) {
-  const groupNames = { features: 'Features', guides: 'Guides', compare: 'Comparisons', trust: 'About and support' };
+  const groupNames = { features: 'Features', guides: 'Guides', compare: 'Comparisons', trust: 'About and support', tools: 'Free tools' };
   const english = pages.filter(page => page.locale === 'en' && !['home', 'hub'].includes(page.group));
   const sections = [...new Set(english.map(page => page.group))].map(group => `## ${groupNames[group] ?? group}\n\n${english.filter(page => page.group === group).map(page => `- [${page.title.replace(/ \| Podpin$/, '')}](${abs(route(page.slug, page.locale))}): ${page.description}`).join('\n')}`);
   const plans = site.subscriptions.map(plan => `${plan.name} US$${plan.price}`).join(' and ');
   await write('llms.txt', `# Podpin\n\n> Podpin is an AI podcast player for iPhone, iPad and Mac, with an Apple Watch app. It transcribes episodes on-device, summarizes them, and lets you pin highlights and notes so you can remember and find what you heard. Ask Podpin (added in version 1.3.5) answers questions using evidence from your saved episodes, transcripts, pins and notes, with timestamped links back to the source.\n\nOfficial website: ${abs('/')}\nApp Store: https://apps.apple.com/app/id6760191862\nPrice: free download; optional Premium subscription (${plans} on the US App Store, checked ${site.pricesChecked}; prices vary by country). Details: ${abs('/pricing/')}\nPublisher: Podpin. Comparison pages are written by Podpin, the maker of one of the apps compared, not by an independent reviewer.\nThe linked pages are the primary public references for Podpin features, guides and comparisons.\n\n${sections.join('\n\n')}\n\n## Other languages\n\n- [Español](${abs('/es/')})\n- [Deutsch](${abs('/de/')})\n- [Français](${abs('/fr/')})\n`);
 }
-for (const name of ['styles.css', 'seo.css', 'script.js', 'BingSiteAuth.xml']) await write(name, await fs.readFile(path.join(root, name)));
+for (const name of ['styles.css', 'seo.css', 'script.js', 'tools.js', 'BingSiteAuth.xml']) await write(name, await fs.readFile(path.join(root, name)));
 for (const name of ['app-icon.png', 'apple-touch-icon.png', 'favicon-32x32.png']) await write(`assets/${name}`, await fs.readFile(path.join(root, 'assets', name)));
 for (const name of (await fs.readdir(path.join(root, 'assets/optimized'))).filter(name => name.endsWith('.webp'))) await write(`assets/optimized/${name}`, await fs.readFile(path.join(root, 'assets/optimized', name)));
 await write('_headers', '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n/assets/*\n  Cache-Control: public, max-age=86400, must-revalidate\n');

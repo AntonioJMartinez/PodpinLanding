@@ -32,7 +32,7 @@ test('production origin guards, production SEO, campaign attribution, and previe
   const result = await auditSite();
   assert.equal(parseHTML(await fs.readFile('dist/index.html', 'utf8')).document.querySelector('meta[name="google-site-verification"]'), null);
   assert.equal(result.preview, true);
-  assert.equal(result.pages, 55);
+  assert.equal(result.pages, 59);
   assert.deepEqual(result.errors, []);
   assert.match(await fs.readFile('dist/index.html', 'utf8'), /"gaId":""/);
 });
@@ -91,4 +91,28 @@ test('return consent choices honored, mobile menu closes on navigation', () => {
   menu.open = true;
   menu.querySelector('a').click();
   assert.equal(menu.open, false);
+});
+
+test('tool pages ship in four locales with WebApplication schema, local script and reciprocal hreflang', async () => {
+  // Runs after the first test restored the noindex preview build.
+  const result = build({}, true);
+  assert.equal(result.status, 0, result.stderr);
+  const paths = ['tools', 'es/tools', 'de/tools', 'fr/tools'].map(prefix => `dist/${prefix}/podcast-rss-feed-finder/index.html`);
+  for (const file of paths) {
+    const { document } = parseHTML(await fs.readFile(file, 'utf8'));
+    const graph = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
+    const app = graph.find(node => node['@type'] === 'WebApplication');
+    assert.ok(app, file);
+    assert.equal(app.isAccessibleForFree, true);
+    assert.equal(app.inLanguage, document.documentElement.lang);
+    assert.ok(document.querySelector('[data-tool="feed-finder"] form input#tool-input'), file);
+    assert.ok(document.querySelector('script[src="/tools.js"]'), file);
+    const strings = JSON.parse(document.getElementById('tool-strings').textContent);
+    for (const key of ['label', 'submit', 'searching', 'results', 'noResults', 'noFeed', 'spotify', 'otherUrl', 'error', 'feedLabel', 'copy', 'copied', 'cta']) assert.ok(strings[key], `${file}: ${key}`);
+    assert.equal(document.querySelectorAll('link[rel="alternate"][hreflang]').length, 5, file);
+    assert.match(document.querySelector('[data-tool]').dataset.appStoreUrl, /^https:\/\/apps\.apple\.com\//);
+  }
+  assert.ok((await fs.readFile('dist/build-manifest.json', 'utf8')).includes('"tools.js"'));
+  // Every locale's footer reaches a feed finder (its own language or English).
+  for (const home of ['dist/index.html', 'dist/es/index.html', 'dist/it/index.html']) assert.match(await fs.readFile(home, 'utf8'), /href="\/(?:es\/)?tools\/podcast-rss-feed-finder\/"/);
 });

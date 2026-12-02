@@ -153,7 +153,7 @@ export default [
         a: 'Podpin está pensado para acompañarte en iPhone, iPad y Mac. La sincronización y las descargas necesitan conexión de red, y la disponibilidad depende de tu configuración y compatibilidad.'
       }
     ],
-    related: ['private-ai-podcast-player', 'podcast-app-for-mac', 'guides/find-a-podcast-quote'],
+    related: ['private-ai-podcast-player', 'podcast-app-for-mac', 'guides/find-a-podcast-quote', 'tools/podcast-rss-feed-finder'],
     sources: [{ label: 'Podpin en el App Store', url: appStoreUrl }],
     updated: '2026-08-30'
   },
@@ -459,7 +459,7 @@ export default [
         a: 'Podpin est conçu pour vous accompagner sur iPhone, iPad et Mac. Les téléchargements et la synchronisation nécessitent une connexion réseau, et la disponibilité dépend de votre configuration et de la compatibilité de vos appareils.'
       }
     ],
-    related: ['private-ai-podcast-player', 'podcast-app-for-mac', 'guides/find-a-podcast-quote'],
+    related: ['private-ai-podcast-player', 'podcast-app-for-mac', 'guides/find-a-podcast-quote', 'tools/podcast-rss-feed-finder'],
     sources: [{ label: 'Podpin sur l’App Store', url: appStoreUrl }],
     updated: '2026-08-30'
   },
@@ -765,7 +765,7 @@ export default [
         a: 'Podpin ist für die Nutzung auf iPhone, iPad und Mac gedacht. Downloads und Synchronisierung brauchen eine Netzwerkverbindung; die konkrete Verfügbarkeit hängt von deiner Konfiguration und kompatiblen Geräten ab.'
       }
     ],
-    related: ['private-ai-podcast-player', 'podcast-app-for-mac', 'guides/find-a-podcast-quote'],
+    related: ['private-ai-podcast-player', 'podcast-app-for-mac', 'guides/find-a-podcast-quote', 'tools/podcast-rss-feed-finder'],
     sources: [{ label: 'Podpin im App Store', url: appStoreUrl }],
     updated: '2026-08-30'
   },
