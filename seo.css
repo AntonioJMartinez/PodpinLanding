@@ -152,3 +152,8 @@ tbody td { color: #c2c2c2; }
   .tool-show img { width: 80px; height: 80px; }
   .tool-cta { width: 100%; }
 }
+
+/* Answer-first lead under a content page H1: the direct answer search and AI assistants can quote. */
+.answer-lead { max-width: 800px; margin-top: 20px; padding: 16px 20px; border-left: 3px solid currentColor; background: rgba(127, 127, 127, 0.08); border-radius: 8px; line-height: 1.75; }
+.answer-lead strong { margin-right: 4px; }
+.article-header .article-intro ~ p:not(.byline):not(.fine-print):not(.disclosure) { margin-top: 14px; }

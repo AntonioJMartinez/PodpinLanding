@@ -8,6 +8,7 @@ export async function auditSite(directory = fileURLToPath(new URL('../dist/', im
   const errors = [];
   const docs = new Map();
   const titles = new Set();
+  const headings = new Map();
   const descriptions = new Set();
   const check = (condition, message) => { if (!condition) errors.push(message); };
   for (const page of manifest.pages) {
@@ -33,9 +34,20 @@ export async function auditSite(directory = fileURLToPath(new URL('../dist/', im
     check(manifest.preview || page.noindex ? robots.includes('noindex') : !robots.includes('noindex'), `${page.path}: wrong indexing policy`);
     if (page.noindex) check(!document.querySelector('link[hreflang]'), `${page.path}: noindex page must not declare hreflang alternates`);
     check(document.querySelector('.nav-disclosure')?.hasAttribute('open'), `${page.path}: no-JS navigation unavailable`);
+    const h1 = document.querySelector('h1')?.textContent.trim();
+    check(!headings.has(h1), `${page.path}: duplicate H1 (also on ${headings.get(h1)})`);
+    headings.set(h1, page.path);
+    if (page.group === 'hub') check(h1 !== document.querySelector(`.site-nav-links a[href="${page.path}"]`)?.textContent.trim(), `${page.path}: hub H1 repeats its nav label`);
+    check(document.querySelector('meta[property="og:image:width"]')?.content === '1200' && document.querySelector('meta[property="og:image:height"]')?.content === '630', `${page.path}: share image must be 1200x630`);
     for (const node of document.querySelectorAll('script[type="application/ld+json"]')) {
-      try { check(JSON.parse(node.textContent)['@graph']?.length > 0, `${page.path}: missing schema graph`); }
-      catch { errors.push(`${page.path}: invalid JSON-LD`); }
+      try {
+        const graph = JSON.parse(node.textContent)['@graph'];
+        check(graph?.length > 0, `${page.path}: missing schema graph`);
+        const visibleFaq = document.querySelectorAll('.faq-item').length;
+        const faq = graph?.find(item => item['@type'] === 'FAQPage');
+        check(visibleFaq ? faq?.mainEntity?.length === visibleFaq : !faq, `${page.path}: FAQPage must mirror the visible FAQ`);
+        for (const article of graph?.filter(item => item['@type'] === 'Article') || []) check(article.datePublished && article.datePublished <= article.dateModified, `${page.path}: Article needs datePublished <= dateModified`);
+      } catch { errors.push(`${page.path}: invalid JSON-LD`); }
     }
     for (const img of document.querySelectorAll('img')) check(img.hasAttribute('alt') && Number(img.width) > 0 && Number(img.height) > 0, `${page.path}: image missing alt/dimensions`);
     check(!document.querySelector('script[src^="https:"]'), `${page.path}: remote script before consent`);
@@ -86,9 +98,15 @@ export async function auditSite(directory = fileURLToPath(new URL('../dist/', im
     errors.push('Missing or invalid .well-known/apple-app-site-association');
   }
   if (!manifest.preview) {
+    const llms = await fs.readFile(path.join(directory, 'llms.txt'), 'utf8');
+    for (const home of manifest.pages.filter(page => page.group === 'home' && !page.noindex)) check(llms.includes(`${manifest.origin}${home.path}`), `llms.txt missing ${home.path}`);
+    check(manifest.files.includes('llms-full.txt'), 'Missing llms-full.txt');
+    check(!/\]\(@/.test(llms), 'llms.txt contains unresolved internal link syntax');
     check(manifest.files.includes('CNAME'), 'Missing GitHub Pages CNAME file');
     check((await fs.readFile(path.join(directory, 'CNAME'), 'utf8')).trim() === new URL(manifest.origin).hostname, 'CNAME does not match production origin');
   }
+  const og = await fs.readFile(path.join(directory, 'assets/og/podpin-og.png'));
+  check(og.readUInt32BE(16) === 1200 && og.readUInt32BE(20) === 630, 'assets/og/podpin-og.png must be 1200x630');
   const { document: missing } = parseHTML(await fs.readFile(path.join(directory, '404.html'), 'utf8'));
   check(missing.querySelector('meta[name="robots"]')?.content.includes('noindex'), '404 must be noindex');
   check(!manifest.files.some(file => /^(metadata|growth|content|\.env)\//.test(file)), 'Private/source files in publish output');

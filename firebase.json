@@ -24,6 +24,11 @@
         ]
       }
     ],
+    "redirects": [
+      { "source": "/compare/podpin-vs-snipd", "destination": "/compare/snipd-alternative/", "type": 301 },
+      { "source": "/compare/podpin-vs-snipd/", "destination": "/compare/snipd-alternative/", "type": 301 },
+      { "source": "/compare/podpin-vs-snipd/index.html", "destination": "/compare/snipd-alternative/", "type": 301 }
+    ],
     "rewrites": [
       { "source": "/e/**", "function": { "functionId": "shares", "region": "us-central1" } },
       { "source": "/api/shares", "function": { "functionId": "shares", "region": "us-central1" } },
